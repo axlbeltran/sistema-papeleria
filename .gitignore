@@ -24,3 +24,5 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
