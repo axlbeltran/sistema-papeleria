@@ -1,0 +1,47 @@
+name: Calidad del código
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, intl, zip, gd
+          coverage: none
+
+      - name: Mostrar versión de PHP
+        run: php --version
+
+      - name: Validar composer.json
+        run: composer validate --no-check-publish
+
+      - name: Instalar dependencias PHP
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Preparar entorno Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p storage/phpstan
+          php artisan optimize:clear
+
+      - name: Ejecutar PHPStan
+        run: vendor/bin/phpstan analyse --no-progress

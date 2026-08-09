@@ -1,0 +1,19 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+
+    level: 5
+
+    tmpDir: storage/phpstan
+
+    excludePaths:
+        analyse:
+            - app/Providers/JetstreamServiceProvider.php
+
+    ignoreErrors:
+        -
+            identifier: property.phpDocType
+            path: app/Models/User.php
