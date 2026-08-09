@@ -24,7 +24,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, pdo_mysql, intl, zip, gd
+          extensions: mbstring, pdo_sqlite, pdo_mysql, intl, zip, gd
           coverage: none
 
       - name: Mostrar versión de PHP
@@ -40,8 +40,11 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+          echo "CACHE_STORE=array" >> .env
+          echo "SESSION_DRIVER=array" >> .env
+          echo "QUEUE_CONNECTION=sync" >> .env
           mkdir -p storage/phpstan
-          php artisan optimize:clear
+          php artisan config:clear
 
       - name: Ejecutar PHPStan
         run: vendor/bin/phpstan analyse --no-progress
