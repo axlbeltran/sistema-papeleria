@@ -30,6 +30,9 @@ class VentaService
     public function registrar(array $datos, int $usuarioId): Venta
     {
         return DB::transaction(function () use ($datos, $usuarioId): Venta {
+            CajaService::bloquear();
+            $caja = CajaService::abierta();
+            $fecha = now();
             $productosVenta = $datos['productos'];
 
             if ($productosVenta === []) {
@@ -42,7 +45,8 @@ class VentaService
                 'cliente_id' => $datos['cliente_id'] ?? null,
                 'usuario_id' => $usuarioId,
                 'folio' => 'TEMP-' . Str::upper(Str::random(20)),
-                'fecha_venta' => $datos['fecha_venta'],
+                'fecha_venta' => $fecha,
+                'caja_id' => $caja && $caja->fecha === $fecha->toDateString() ? $caja->id : null,
                 'subtotal' => 0,
                 'impuesto' => 0,
                 'total' => 0,

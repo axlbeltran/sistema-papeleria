@@ -1,280 +1,531 @@
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h2 class="text-2xl font-bold text-gray-800">
-                Punto de venta
-            </h2>
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div class="flex items-center gap-4">
+                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 text-2xl shadow-lg shadow-emerald-200">
+                    <x-icon name="card" class="icono-sistema" />
+                </div>
 
-            <p class="mt-1 text-sm text-gray-500">
-                Registra una venta y descuenta automáticamente las existencias.
-            </p>
+                <div>
+                    <div class="mb-1">
+                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                            Punto de venta
+                        </span>
+                    </div>
+
+                    <h1 class="text-3xl font-black tracking-tight text-slate-950">
+                        Nueva venta
+                    </h1>
+
+                    <p class="mt-1 text-sm font-medium text-slate-500">
+                        Registra productos y descuenta automáticamente las existencias.
+                    </p>
+                </div>
+            </div>
+
+            <a
+                href="{{ route('ventas.index') }}"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-md"
+            >
+                ← Volver a ventas
+            </a>
         </div>
     </x-slot>
 
-    <div class="py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="py-8">
+        <div class="mx-auto max-w-[1600px] px-5 sm:px-8">
+
+            @if ($errors->any())
+                <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-lg">
+                            <x-icon name="alert" class="icono-sistema" />
+                        </div>
+
+                        <div>
+                            <h3 class="text-sm font-black text-red-800">
+                                Revisa la información de la venta
+                            </h3>
+
+                            <ul class="mt-2 space-y-1 text-sm text-red-600">
+                                @foreach ($errors->all() as $error)
+                                    <li>• {{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <form
                 action="{{ route('ventas.store') }}"
                 method="POST"
                 id="formulario_venta"
-                class="space-y-8"
+                class="space-y-6"
             >
                 @csrf
 
-                <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h3 class="text-lg font-semibold text-gray-900">
-                        Información de la venta
-                    </h3>
+                <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
-                    <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-                        <div>
-                            <label
-                                for="cliente_id"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Cliente
-                            </label>
+                    {{-- COLUMNA PRINCIPAL --}}
+                    <div class="space-y-6 xl:col-span-2">
 
-                            <select
-                                id="cliente_id"
-                                name="cliente_id"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-                                <option value="">
-                                    Público general
-                                </option>
+                        {{-- DATOS DE VENTA --}}
+                        <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900 dark:border-slate-700 px-6 py-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-lg">
+                                        <x-icon name="receipt" class="icono-sistema" />
+                                    </div>
 
-                                @foreach ($clientes as $cliente)
-                                    <option
-                                        value="{{ $cliente->id }}"
-                                        @selected(old('cliente_id') == $cliente->id)
+                                    <div>
+                                        <h2 class="font-black text-slate-900 dark:text-slate-100">
+                                            Información de la venta
+                                        </h2>
+
+                                        <p class="text-xs text-slate-500">
+                                            Cliente, fecha y forma de pago.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+
+                                {{-- Cliente --}}
+                                <div>
+                                    <label
+                                        for="cliente_id"
+                                        class="mb-2 block text-xs font-black uppercase tracking-wider text-slate-500"
                                     >
-                                        {{ $cliente->nombre_completo }}
-                                    </option>
-                                @endforeach
-                            </select>
+                                        Cliente
+                                    </label>
 
-                            @error('cliente_id')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
-                        </div>
+                                    <div class="relative">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-lg">
+                                            <x-icon name="user" class="icono-sistema" />
+                                        </div>
 
-                        <div>
-                            <label
-                                for="fecha_venta"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Fecha y hora
-                            </label>
+                                        <select
+                                            id="cliente_id"
+                                            name="cliente_id"
+                                            class="block w-full rounded-xl border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-semibold text-slate-700 shadow-sm transition focus:border-emerald-400 focus:bg-white focus:ring-emerald-400"
+                                        >
+                                            <option value="">
+                                                Público general
+                                            </option>
 
-                            <input
-                                type="datetime-local"
-                                id="fecha_venta"
-                                name="fecha_venta"
-                                value="{{ old('fecha_venta', now()->format('Y-m-d\TH:i')) }}"
-                                required
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
+                                            @foreach ($clientes as $cliente)
+                                                <option
+                                                    value="{{ $cliente->id }}"
+                                                    @selected(old('cliente_id') == $cliente->id)
+                                                >
+                                                    {{ $cliente->nombre_completo }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
 
-                            @error('fecha_venta')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
-                        </div>
+                                    <p class="mt-2 text-xs text-slate-400">
+                                        Puedes dejarlo como público general.
+                                    </p>
 
-                        <div>
-                            <label
-                                for="metodo_pago"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Método de pago
-                            </label>
+                                    @error('cliente_id')
+                                        <p class="mt-2 text-xs font-bold text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
 
-                            <select
-                                id="metodo_pago"
-                                name="metodo_pago"
-                                required
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-                                <option
-                                    value="efectivo"
-                                    @selected(old('metodo_pago', 'efectivo') === 'efectivo')
+                                <div>
+                                    <p class="mb-2 block text-xs font-black uppercase tracking-wider text-slate-500">Fecha y hora</p>
+                                    <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                                        <x-icon name="calendar" class="icono-sistema" />
+                                        <span>Asignación automática</span>
+                                    </div>
+                                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Se registrará la fecha y hora del servidor al finalizar la venta.</p>
+                                </div>
+
+                                {{-- Método de pago --}}
+                                <div
+                                    x-data="{ metodo: '{{ old('metodo_pago', 'efectivo') }}' }"
+                                    class="md:col-span-2"
                                 >
-                                    Efectivo
-                                </option>
+                                    <label
+                                        for="metodo_pago"
+                                        class="mb-3 block text-xs font-black uppercase tracking-wider text-slate-500"
+                                    >
+                                        Método de pago
+                                    </label>
 
-                                <option
-                                    value="tarjeta"
-                                    @selected(old('metodo_pago') === 'tarjeta')
-                                >
-                                    Tarjeta
-                                </option>
+                                    <input
+                                        type="hidden"
+                                        id="metodo_pago"
+                                        name="metodo_pago"
+                                        x-model="metodo"
+                                    >
 
-                                <option
-                                    value="transferencia"
-                                    @selected(old('metodo_pago') === 'transferencia')
-                                >
-                                    Transferencia
-                                </option>
-                            </select>
+                                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
-                            @error('metodo_pago')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
-                        </div>
+                                        <button
+                                            type="button"
+                                            @click="metodo = 'efectivo'; document.getElementById('metodo_pago').dispatchEvent(new Event('change'))"
+                                            :class="metodo === 'efectivo'
+                                                ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-100'
+                                                : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                            class="group rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+                                        >
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-xl">
+                                                    <x-icon name="money" class="icono-sistema" />
+                                                </div>
 
-                        <div class="md:col-span-2">
-                            <label
-                                for="notas"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Notas
-                            </label>
+                                                <div
+                                                    x-show="metodo === 'efectivo'"
+                                                    class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white"
+                                                >
+                                                    <x-icon name="check" class="icono-sistema" />
+                                                </div>
+                                            </div>
 
-                            <textarea
-                                id="notas"
-                                name="notas"
-                                rows="3"
-                                maxlength="1000"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >{{ old('notas') }}</textarea>
+                                            <p class="mt-3 text-sm font-black text-slate-800">
+                                                Efectivo
+                                            </p>
 
-                            @error('notas')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
+                                            <p class="mt-1 text-xs text-slate-400">
+                                                Calcula cambio.
+                                            </p>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            @click="metodo = 'tarjeta'; document.getElementById('metodo_pago').dispatchEvent(new Event('change'))"
+                                            :class="metodo === 'tarjeta'
+                                                ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-100'
+                                                : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                            class="group rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+                                        >
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-xl">
+                                                    <x-icon name="card" class="icono-sistema" />
+                                                </div>
+
+                                                <div
+                                                    x-show="metodo === 'tarjeta'"
+                                                    class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[10px] font-black text-white"
+                                                >
+                                                    <x-icon name="check" class="icono-sistema" />
+                                                </div>
+                                            </div>
+
+                                            <p class="mt-3 text-sm font-black text-slate-800">
+                                                Tarjeta
+                                            </p>
+
+                                            <p class="mt-1 text-xs text-slate-400">
+                                                Pago exacto.
+                                            </p>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            @click="metodo = 'transferencia'; document.getElementById('metodo_pago').dispatchEvent(new Event('change'))"
+                                            :class="metodo === 'transferencia'
+                                                ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-100'
+                                                : 'border-slate-200 bg-white hover:bg-slate-50'"
+                                            class="group rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+                                        >
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-xl">
+                                                    <x-icon name="bank" class="icono-sistema" />
+                                                </div>
+
+                                                <div
+                                                    x-show="metodo === 'transferencia'"
+                                                    class="flex h-5 w-5 items-center justify-center rounded-full bg-violet-500 text-[10px] font-black text-white"
+                                                >
+                                                    <x-icon name="check" class="icono-sistema" />
+                                                </div>
+                                            </div>
+
+                                            <p class="mt-3 text-sm font-black text-slate-800">
+                                                Transferencia
+                                            </p>
+
+                                            <p class="mt-1 text-xs text-slate-400">
+                                                Pago exacto.
+                                            </p>
+                                        </button>
+                                    </div>
+
+                                    @error('metodo_pago')
+                                        <p class="mt-2 text-xs font-bold text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
+
+                                {{-- Notas --}}
+                                <div class="md:col-span-2">
+                                    <label
+                                        for="notas"
+                                        class="mb-2 block text-xs font-black uppercase tracking-wider text-slate-500"
+                                    >
+                                        Notas
+                                    </label>
+
+                                    <textarea
+                                        id="notas"
+                                        name="notas"
+                                        rows="3"
+                                        maxlength="1000"
+                                        placeholder="Información adicional de la venta..."
+                                        class="block w-full resize-none rounded-xl border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 shadow-sm transition focus:border-emerald-400 focus:bg-white focus:ring-emerald-400"
+                                    >{{ old('notas') }}</textarea>
+
+                                    @error('notas')
+                                        <p class="mt-2 text-xs font-bold text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
+                            </div>
+                        </section>
+
+
+                        {{-- PRODUCTOS --}}
+                        <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white dark:from-slate-800 dark:to-slate-900 dark:border-slate-700 px-6 py-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-lg">
+                                        <x-icon name="package" class="icono-sistema" />
+                                    </div>
+
+                                    <div>
+                                        <h2 class="font-black text-slate-900 dark:text-slate-100">
+                                            Productos de la venta
+                                        </h2>
+
+                                        <p class="text-xs text-slate-500">
+                                            Selecciona artículos, cantidades y precios.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-6">
+                                <x-selector-productos
+                                    :productos="$productos"
+                                    nombre-campo="productos"
+                                    texto-precio="Precio de venta"
+                                    texto-vacio="Agrega los productos que formarán parte de la venta."
+                                    tipo-precio="venta"
+                                    :validar-existencias="true"
+                                />
+                            </div>
+                        </section>
+                    </div>
+
+
+                    {{-- COLUMNA RESUMEN --}}
+                    <div class="xl:col-span-1">
+                        <div class="sticky top-28 space-y-5">
+
+                            <section class="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-lg shadow-emerald-100/50">
+                                <div class="bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-5 text-white">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-100">
+                                                Resumen
+                                            </p>
+
+                                            <h2 class="mt-1 text-xl font-black">
+                                                Total de venta
+                                            </h2>
+                                        </div>
+
+                                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-2xl backdrop-blur">
+                                            <x-icon name="dollar" class="icono-sistema" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-5 p-6">
+
+                                    {{-- Subtotal --}}
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm font-semibold text-slate-500">
+                                            Subtotal
+                                        </span>
+
+                                        <span
+                                            id="texto_subtotal"
+                                            class="text-lg font-black text-slate-800"
+                                        >
+                                            $0.00
+                                        </span>
+                                    </div>
+
+                                    {{-- Impuesto --}}
+                                    <div>
+                                        <label
+                                            for="impuesto"
+                                            class="mb-2 flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-500"
+                                        >
+                                            <span>Impuesto</span>
+                                            <span class="font-medium normal-case text-slate-400">
+                                                MXN
+                                            </span>
+                                        </label>
+
+                                        <div class="relative">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 font-bold text-slate-400">
+                                                $
+                                            </span>
+
+                                            <input
+                                                type="number"
+                                                id="impuesto"
+                                                name="impuesto"
+                                                value="{{ old('impuesto', '0.00') }}"
+                                                min="0"
+                                                step="0.01"
+                                                required
+                                                class="block w-full rounded-xl border-slate-200 bg-slate-50 py-3 pl-8 pr-4 text-right font-bold text-slate-700 shadow-sm transition focus:border-emerald-400 focus:bg-white focus:ring-emerald-400"
+                                            >
+                                        </div>
+
+                                        @error('impuesto')
+                                            <p class="mt-2 text-xs font-bold text-red-600">
+                                                {{ $message }}
+                                            </p>
+                                        @enderror
+                                    </div>
+
+                                    {{-- Total --}}
+                                    <div class="rounded-2xl bg-emerald-50 p-5">
+                                        <div class="flex items-center justify-between gap-4">
+                                            <span class="text-sm font-black uppercase tracking-wider text-emerald-700">
+                                                Total
+                                            </span>
+
+                                            <span
+                                                id="texto_total"
+                                                class="text-3xl font-black tracking-tight text-emerald-600"
+                                            >
+                                                $0.00
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {{-- Pago --}}
+                                    <div>
+                                        <label
+                                            for="pago_recibido"
+                                            class="mb-2 block text-xs font-black uppercase tracking-wider text-slate-500"
+                                        >
+                                            Pago recibido
+                                        </label>
+
+                                        <div class="relative">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 font-bold text-slate-400">
+                                                $
+                                            </span>
+
+                                            <input
+                                                type="number"
+                                                id="pago_recibido"
+                                                name="pago_recibido"
+                                                value="{{ old('pago_recibido', '0.00') }}"
+                                                min="0"
+                                                step="0.01"
+                                                required
+                                                class="block w-full rounded-xl border-slate-200 bg-slate-50 py-3 pl-8 pr-4 text-right text-lg font-black text-slate-700 shadow-sm transition focus:border-emerald-400 focus:bg-white focus:ring-emerald-400"
+                                            >
+                                        </div>
+
+                                        @error('pago_recibido')
+                                            <p class="mt-2 text-xs font-bold text-red-600">
+                                                {{ $message }}
+                                            </p>
+                                        @enderror
+                                    </div>
+
+                                    {{-- Cambio --}}
+                                    <div class="rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 p-5 text-white shadow-lg">
+                                        <p class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
+                                            Cambio
+                                        </p>
+
+                                        <div class="mt-2 flex items-center justify-between">
+                                            <span class="text-2xl">
+                                                <x-icon name="money" class="icono-sistema" />
+                                            </span>
+
+                                            <span
+                                                id="texto_cambio"
+                                                class="text-3xl font-black tracking-tight text-emerald-400"
+                                            >
+                                                $0.00
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+
+                            {{-- Seguridad/información --}}
+                            <section class="rounded-2xl border border-blue-100 bg-blue-50 p-5">
+                                <div class="flex gap-3">
+                                    <div class="text-xl">
+                                        <x-icon name="alert" class="icono-sistema" />
+                                    </div>
+
+                                    <div>
+                                        <p class="text-sm font-black text-blue-800">
+                                            Control de inventario
+                                        </p>
+
+                                        <p class="mt-1 text-xs leading-5 text-blue-600">
+                                            Al finalizar la venta, las existencias de los productos se descuentan automáticamente.
+                                        </p>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
                     </div>
-                </section>
+                </div>
 
-                <x-selector-productos
-                    :productos="$productos"
-                    nombre-campo="productos"
-                    texto-precio="Precio de venta"
-                    texto-vacio="Agrega los productos que formarán parte de la venta."
-                    tipo-precio="venta"
-                    :validar-existencias="true"
-                />
 
-                <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div class="ml-auto max-w-md space-y-5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">
-                                Subtotal
-                            </span>
+                {{-- ACCIONES --}}
+                <div class="mt-6 flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
 
-                            <span
-                                id="texto_subtotal"
-                                class="font-semibold text-gray-900"
-                            >
-                                $0.00
-                            </span>
-                        </div>
-
-                        <div>
-                            <label
-                                for="impuesto"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Impuesto
-                            </label>
-
-                            <input
-                                type="number"
-                                id="impuesto"
-                                name="impuesto"
-                                value="{{ old('impuesto', '0.00') }}"
-                                min="0"
-                                step="0.01"
-                                required
-                                class="mt-1 block w-full rounded-md border-gray-300 text-right shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-
-                            @error('impuesto')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
-                        </div>
-
-                        <div class="flex items-center justify-between border-t border-gray-200 pt-5">
-                            <span class="text-lg font-semibold text-gray-900">
-                                Total
-                            </span>
-
-                            <span
-                                id="texto_total"
-                                class="text-3xl font-bold text-indigo-700"
-                            >
-                                $0.00
-                            </span>
-                        </div>
-
-                        <div>
-                            <label
-                                for="pago_recibido"
-                                class="block text-sm font-medium text-gray-700"
-                            >
-                                Pago recibido
-                            </label>
-
-                            <input
-                                type="number"
-                                id="pago_recibido"
-                                name="pago_recibido"
-                                value="{{ old('pago_recibido', '0.00') }}"
-                                min="0"
-                                step="0.01"
-                                required
-                                class="mt-1 block w-full rounded-md border-gray-300 text-right shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-
-                            @error('pago_recibido')
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
-                            @enderror
-                        </div>
-
-                        <div class="flex items-center justify-between rounded-lg bg-green-50 px-4 py-4">
-                            <span class="font-semibold text-green-800">
-                                Cambio
-                            </span>
-
-                            <span
-                                id="texto_cambio"
-                                class="text-2xl font-bold text-green-800"
-                            >
-                                $0.00
-                            </span>
-                        </div>
-                    </div>
-                </section>
-
-                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <a
                         href="{{ route('ventas.index') }}"
-                        class="rounded-md border border-gray-300 bg-white px-5 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"
                     >
-                        Cancelar
+                        <x-icon name="close" class="icono-sistema" /> Cancelar
                     </a>
 
                     <button
                         type="submit"
-                        class="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                        class="group inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-emerald-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                     >
+                        <span class="text-lg">
+                            <x-icon name="check" class="icono-sistema" />
+                        </span>
+
                         Finalizar venta
+
+                        <span class="transition-transform duration-200 group-hover:translate-x-1">
+                            →
+                        </span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
+
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -336,6 +587,7 @@
             });
 
             campoPago.addEventListener('input', recalcular);
+
             campoMetodoPago.addEventListener(
                 'change',
                 ajustarPagoNoEfectivo

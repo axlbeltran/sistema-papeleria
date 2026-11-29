@@ -72,6 +72,16 @@ class ProveedorController extends Controller
 
     public function destroy(Proveedor $proveedor): RedirectResponse
     {
+        if ($proveedor->compras()->exists()) {
+            $proveedor->update([
+                'activo' => false,
+            ]);
+
+            return redirect()
+                ->route('proveedores.index')
+                ->with('exito', 'El proveedor fue desactivado porque tiene compras relacionadas. Su historial se conserva.');
+        }
+
         $proveedor->delete();
 
         return redirect()

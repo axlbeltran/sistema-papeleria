@@ -1,0 +1,183 @@
+.tabla-carrusel-contenedor {
+    width: 100%;
+    min-width: 0;
+}
+
+.tabla-carrusel-controles {
+    display: none;
+}
+
+.tabla-carrusel-botones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tabla-carrusel-botones button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    transition: background .2s ease;
+}
+
+.tabla-carrusel-botones button:hover {
+    background: var(--app-surface-alt);
+}
+
+.tabla-carrusel-botones button:disabled {
+    opacity: .3;
+    cursor: not-allowed;
+}
+
+.tabla-carrusel-botones svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 767px) {
+
+    .tabla-carrusel-controles:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 12px;
+    }
+
+    .tabla-carrusel-indicador {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--app-muted);
+    }
+
+    .tabla-responsiva {
+        display: block;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        border: 0;
+    }
+
+    .tabla-responsiva thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .tabla-responsiva tbody {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        gap: 12px;
+        overflow-x: auto;
+        padding: 4px 12px 16px;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 12px;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+    }
+
+    .tabla-responsiva tbody > tr {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 100%;
+        min-width: 0;
+        max-width: 100%;
+        border: 1px solid var(--app-border) !important;
+        border-radius: 16px;
+        background: var(--app-surface) !important;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+        scroll-snap-align: start;
+        overflow: hidden;
+    }
+
+    .tabla-responsiva tbody > tr > td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        padding: 14px 16px !important;
+        border-bottom: 1px solid var(--app-border);
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+
+    .tabla-responsiva tbody > tr > td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--app-muted);
+    }
+
+    .tabla-responsiva tbody > tr > td:first-child {
+        background: var(--app-surface-alt);
+        padding: 18px 16px !important;
+    }
+
+    .tabla-responsiva tbody > tr > td:last-child {
+        margin-top: auto;
+        border-bottom: 0;
+    }
+
+    .tabla-responsiva tbody > tr > td > div {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .tabla-responsiva td a,
+    .tabla-responsiva td button {
+        min-height: 36px;
+    }
+
+    .tabla-responsiva .tabla-vacia {
+        flex-basis: 100%;
+    }
+
+    .tabla-responsiva .tabla-vacia td {
+        align-items: center;
+        border: 0;
+        text-align: center !important;
+        padding: 32px 16px !important;
+    }
+
+    .tabla-responsiva .tabla-vacia td::before {
+        display: none;
+    }
+
+    .tabla-responsiva tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .tabla-responsiva tfoot tr {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .tabla-responsiva tfoot td {
+        white-space: normal;
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabla-responsiva tbody {
+        scroll-behavior: auto;
+    }
+}

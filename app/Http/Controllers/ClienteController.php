@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ActualizarClienteRequest;
 use App\Http\Requests\GuardarClienteRequest;
 use App\Models\Cliente;
+use App\Models\Venta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -73,6 +74,20 @@ class ClienteController extends Controller
 
     public function destroy(Cliente $cliente): RedirectResponse
     {
+        $tieneVentas = Venta::query()
+            ->where('cliente_id', $cliente->id)
+            ->exists();
+
+        if ($tieneVentas) {
+            $cliente->update([
+                'activo' => false,
+            ]);
+
+            return redirect()
+                ->route('clientes.index')
+                ->with('exito', 'El cliente fue desactivado porque tiene ventas relacionadas. Su historial se conserva.');
+        }
+
         $cliente->delete();
 
         return redirect()

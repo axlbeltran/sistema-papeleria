@@ -34,7 +34,6 @@ class GuardarCompraRequest extends FormRequest
 
         $this->merge([
             'proveedor_id' => (int) $this->input('proveedor_id'),
-            'fecha_compra' => trim((string) $this->input('fecha_compra')),
             'impuesto' => $this->input('impuesto') === null
                 || $this->input('impuesto') === ''
                     ? 0
@@ -52,10 +51,7 @@ class GuardarCompraRequest extends FormRequest
                 'integer',
                 'exists:proveedores,id',
             ],
-            'fecha_compra' => [
-                'required',
-                'date',
-            ],
+
             'impuesto' => [
                 'required',
                 'numeric',
@@ -99,8 +95,6 @@ class GuardarCompraRequest extends FormRequest
             'proveedor_id.required' => 'Selecciona un proveedor.',
             'proveedor_id.exists' => 'El proveedor seleccionado no existe.',
 
-            'fecha_compra.required' => 'La fecha de compra es obligatoria.',
-            'fecha_compra.date' => 'La fecha de compra no tiene un formato válido.',
 
             'impuesto.required' => 'El impuesto es obligatorio.',
             'impuesto.numeric' => 'El impuesto debe ser un número.',
@@ -133,7 +127,6 @@ class GuardarCompraRequest extends FormRequest
     {
         return [
             'proveedor_id' => 'proveedor',
-            'fecha_compra' => 'fecha de compra',
             'impuesto' => 'impuesto',
             'notas' => 'notas',
             'productos' => 'productos',

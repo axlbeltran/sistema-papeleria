@@ -8,478 +8,219 @@
 ])
 
 @php
-    $catalogoProductos = $productos->map(fn ($producto) => [
-        'id' => $producto->id,
-        'codigo' => $producto->codigo,
-        'nombre' => $producto->nombre,
-        'precio_compra' => (float) $producto->precio_compra,
-        'precio_venta' => (float) $producto->precio_venta,
-        'existencias' => (int) $producto->existencias,
+    $catalogo = $productos->map(fn ($p) => [
+        'id' => $p->id,
+        'codigo' => $p->codigo,
+        'nombre' => $p->nombre,
+        'precio' => (float) ($tipoPrecio === 'venta' ? $p->precio_venta : $p->precio_compra),
+        'existencias' => (int) $p->existencias,
+        'stock_minimo' => (int) $p->stock_minimo,
+        'imagen' => $p->imagen ? asset($p->imagen) : null,
     ])->values();
-
-    $productosAnteriores = collect(old($nombreCampo, []))
-        ->map(fn ($producto) => [
-            'producto_id' => (int) ($producto['producto_id'] ?? 0),
-            'cantidad' => (int) ($producto['cantidad'] ?? 1),
-            'precio_unitario' => (float) ($producto['precio_unitario'] ?? 0),
-        ])
-        ->values();
+    $anteriores = collect(old($nombreCampo, []))->values();
 @endphp
 
-<div
-    id="selector-productos"
-    data-productos='@json($catalogoProductos)'
-    data-productos-anteriores='@json($productosAnteriores)'
-    data-nombre-campo="{{ $nombreCampo }}"
-    data-tipo-precio="{{ $tipoPrecio }}"
-    data-validar-existencias="{{ $validarExistencias ? '1' : '0' }}"
-    class="space-y-6"
->
-    <section class="rounded-xl border border-gray-200 bg-gray-50 p-5">
-        <h3 class="text-lg font-semibold text-gray-900">
-            Agregar producto
-        </h3>
-
-        <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div class="lg:col-span-5">
-                <label
-                    for="producto_seleccionado"
-                    class="block text-sm font-medium text-gray-700"
-                >
-                    Producto
-                </label>
-
-                <select
-                    id="producto_seleccionado"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                >
-                    <option value="">Selecciona un producto</option>
-
-                    @foreach ($productos as $producto)
-                        <option value="{{ $producto->id }}">
-                            {{ $producto->codigo }} — {{ $producto->nombre }}
-
-                            @if ($validarExistencias)
-                                — Stock: {{ $producto->existencias }}
-                            @endif
-                        </option>
-                    @endforeach
-                </select>
-
-                <p
-                    id="texto_existencias_producto"
-                    class="mt-2 hidden text-sm text-gray-500"
-                ></p>
-            </div>
-
-            <div class="lg:col-span-2">
-                <label
-                    for="cantidad_producto"
-                    class="block text-sm font-medium text-gray-700"
-                >
-                    Cantidad
-                </label>
-
-                <input
-                    type="number"
-                    id="cantidad_producto"
-                    min="1"
-                    step="1"
-                    value="1"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                >
-            </div>
-
-            <div class="lg:col-span-3">
-                <label
-                    for="precio_producto"
-                    class="block text-sm font-medium text-gray-700"
-                >
-                    {{ $textoPrecio }}
-                </label>
-
-                <input
-                    type="number"
-                    id="precio_producto"
-                    min="0"
-                    step="0.01"
-                    value=""
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                >
-            </div>
-
-            <div class="flex items-end lg:col-span-2">
-                <button
-                    type="button"
-                    id="boton_agregar_producto"
-                    class="w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-                >
-                    Agregar
-                </button>
-            </div>
+<div id="selector-productos" class="space-y-5"
+    data-productos="{{ $catalogo->toJson() }}"
+    data-anteriores="{{ $anteriores->toJson() }}"
+    data-campo="{{ $nombreCampo }}"
+    data-tipo="{{ $tipoPrecio }}"
+    data-validar="{{ $validarExistencias ? '1' : '0' }}">
+    <section class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900">
+        <div class="mb-4 rounded-xl border border-emerald-200 p-3 dark:border-emerald-800">
+            <label for="escanear_producto" class="mb-2 flex items-center gap-2 text-sm font-bold"><x-icon name="barcode" /> Lector de códigos</label>
+            <input id="escanear_producto" type="text" autocomplete="off" placeholder="{{ $tipoPrecio === 'venta' ? 'Escanea para agregar una pieza' : 'Escanea para seleccionar el producto' }}" class="w-full rounded-xl border-slate-300 text-sm">
+            <p id="estado_escaner" class="mt-2 text-xs text-slate-500" role="status"></p>
         </div>
-
-        <p
-            id="error_selector_productos"
-            class="mt-3 hidden text-sm font-medium text-red-600"
-        ></p>
+        <label for="buscar_producto" class="mb-2 block text-sm font-semibold">Buscar producto</label>
+        <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><x-icon name="search" /></span>
+            <input id="buscar_producto" type="search" autocomplete="off" placeholder="Escribe el nombre o escanea el código..." class="w-full rounded-xl border-slate-300 py-3 pl-11 pr-3 text-sm" aria-controls="resultados_productos" aria-expanded="false">
+        </div>
+        <div id="panel_resultados" class="mt-2 hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+            <p id="contador_productos" class="border-b border-slate-200 px-3 py-2 text-xs text-slate-500" aria-live="polite"></p>
+            <div id="resultados_productos" class="max-h-72 space-y-1 overflow-y-auto p-2"></div>
+        </div>
+        <div id="producto_elegido" class="mt-3 hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700" aria-live="polite"></div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+            <div><label for="cantidad_producto" class="mb-1 block text-xs font-semibold">Cantidad</label><input id="cantidad_producto" type="number" min="1" step="1" value="1" class="w-full rounded-xl border-slate-300"></div>
+            <div><label for="precio_producto" class="mb-1 block text-xs font-semibold">{{ $textoPrecio }}</label><input id="precio_producto" type="number" min="0" step="0.01" class="w-full rounded-xl border-slate-300"></div>
+        </div>
+        <button id="boton_agregar_producto" type="button" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700"><x-icon name="plus" /> Agregar producto</button>
+        <p id="error_selector_productos" class="mt-3 hidden text-sm text-red-600" role="alert"></p>
     </section>
-
-    @error($nombreCampo)
-        <div class="rounded-md bg-red-100 px-4 py-3 text-sm text-red-800">
-            {{ $message }}
-        </div>
-    @enderror
-
-    @error($nombreCampo . '.*.producto_id')
-        <div class="rounded-md bg-red-100 px-4 py-3 text-sm text-red-800">
-            {{ $message }}
-        </div>
-    @enderror
-
-    @error($nombreCampo . '.*.cantidad')
-        <div class="rounded-md bg-red-100 px-4 py-3 text-sm text-red-800">
-            {{ $message }}
-        </div>
-    @enderror
-
-    @error($nombreCampo . '.*.precio_unitario')
-        <div class="rounded-md bg-red-100 px-4 py-3 text-sm text-red-800">
-            {{ $message }}
-        </div>
-    @enderror
-
-    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h3 class="font-semibold text-gray-900">
-                Productos agregados
-            </h3>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Producto
-                        </th>
-
-                        <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Cantidad
-                        </th>
-
-                        <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Precio
-                        </th>
-
-                        <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Subtotal
-                        </th>
-
-                        <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Acción
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody
-                    id="cuerpo_productos"
-                    class="divide-y divide-gray-200 bg-white"
-                ></tbody>
-            </table>
-        </div>
-
-        <div
-            id="mensaje_productos_vacios"
-            class="px-6 py-10 text-center text-gray-500"
-        >
-            {{ $textoVacio }}
-        </div>
+    @foreach ([$nombreCampo, $nombreCampo.'.*.producto_id', $nombreCampo.'.*.cantidad', $nombreCampo.'.*.precio_unitario'] as $campo)
+        @error($campo)<p class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ $message }}</p>@enderror
+    @endforeach
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-3 flex items-center gap-2 font-bold"><x-icon name="cart" /> Productos agregados</h3>
+        <div id="cuerpo_productos" class="space-y-3"></div>
+        <div id="mensaje_productos_vacios" class="py-8 text-center text-sm text-slate-500"><x-icon name="package" class="mx-auto mb-3 h-9 w-9" />{{ $textoVacio }}</div>
     </section>
-
     <div id="campos_productos"></div>
+    <template id="icono_producto"><x-icon name="package" class="h-7 w-7" /></template>
+    <template id="icono_mas"><x-icon name="plus" /></template>
+    <template id="icono_menos"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></template>
+    <template id="icono_eliminar"><x-icon name="trash" /></template>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const contenedor = document.getElementById('selector-productos');
-
-        if (!contenedor) {
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('selector-productos');
+    if (!root) return;
+    const $ = id => root.querySelector('#' + id);
+    const catalogo = JSON.parse(root.dataset.productos);
+    const anteriores = JSON.parse(root.dataset.anteriores);
+    const validar = root.dataset.validar === '1';
+    const compra = root.dataset.tipo === 'compra';
+    const buscar = $('buscar_producto'), panel = $('panel_resultados'), resultados = $('resultados_productos');
+    const cantidad = $('cantidad_producto'), precio = $('precio_producto');
+    const error = $('error_selector_productos');
+    let elegido = null, lista = [], cursor = -1, visibles = [];
+    const moneda = n => new Intl.NumberFormat('es-MX', {style:'currency',currency:'MXN'}).format(n);
+    const normal = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const producto = id => catalogo.find(p => Number(p.id) === Number(id));
+    const usado = p => lista.find(x => x.producto_id === Number(p.id))?.cantidad || 0;
+    const disponible = p => Math.max(0, p.existencias - usado(p));
+    const nodo = (tag, clase, texto) => { const e = document.createElement(tag); e.className = clase; if (texto !== undefined) e.textContent = texto; return e; };
+    const icono = id => $(id).content.cloneNode(true);
+    const mostrarError = texto => { error.textContent = texto; error.classList.toggle('hidden', !texto); if(texto) window.PapeleriaSonidos?.play(/existencias|disponibles|solo hay|solo quedan/i.test(texto) ? 'warning' : 'error'); };
+    const ofrecer = (texto, maximo, aceptar) => {
+        mostrarError(texto);
+        if (maximo <= 0) return;
+        const b = nodo('button','ml-2 rounded-lg border border-amber-500 px-3 py-1 font-semibold text-amber-700 dark:text-amber-300',`Usar ${maximo} piezas disponibles`);
+        b.type = 'button'; b.addEventListener('click', aceptar); error.append(document.createTextNode(' '), b);
+    };
+    const foto = p => {
+        const caja = nodo('div','flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-blue-600 dark:bg-slate-700 dark:text-blue-300');
+        const respaldo = () => caja.replaceChildren(icono('icono_producto'));
+        respaldo();
+        if (p.imagen) { const img = nodo('img','h-full w-full object-cover'); img.alt = ''; img.loading = 'lazy'; img.addEventListener('error', respaldo); caja.replaceChildren(img); img.src = p.imagen; }
+        return caja;
+    };
+    const cerrar = () => { panel.classList.add('hidden'); buscar.setAttribute('aria-expanded','false'); cursor = -1; };
+    const elegir = (p, conservarCantidad = false) => {
+        if (validar && disponible(p) <= 0) return;
+        elegido = p; buscar.value = p.nombre; precio.value = Number(p.precio).toFixed(2); if (!conservarCantidad) cantidad.value = '1';
+        if (validar) cantidad.max = disponible(p); else cantidad.removeAttribute('max');
+        $('producto_elegido').textContent = p.nombre + ' · ' + moneda(p.precio) + (validar ? ' · ' + disponible(p) + ' disponibles' : '');
+        $('producto_elegido').classList.remove('hidden'); cerrar(); mostrarError('');
+    };
+    const limpiar = () => { elegido = null; precio.value = ''; cantidad.value = '1'; cantidad.removeAttribute('max'); $('producto_elegido').classList.add('hidden'); };
+    const filtrar = () => {
+        const q = normal(buscar.value);
+        visibles = catalogo.filter(p => normal(p.nombre + ' ' + p.codigo).includes(q));
+        resultados.replaceChildren(); cursor = -1;
+        $('contador_productos').textContent = `${visibles.length} productos encontrados`;
+        visibles.slice(0, 100).forEach(p => {
+            const b = nodo('button','flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-slate-100 focus:bg-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700 disabled:opacity-50');
+            b.type = 'button'; b.disabled = validar && disponible(p) <= 0;
+            const info = nodo('div','min-w-0 flex-1'); info.append(nodo('p','break-words text-sm font-semibold',p.nombre));
+            const stock = validar ? disponible(p) : p.existencias;
+            info.append(nodo('p',stock <= 0 ? 'text-xs text-red-600' : stock <= p.stock_minimo ? 'text-xs text-amber-600' : 'text-xs text-emerald-600',stock <= 0 ? 'Sin existencias disponibles' : `${stock} disponibles${stock <= p.stock_minimo ? ' · Stock bajo' : ''}`));
+            b.append(foto(p),info,nodo('span','shrink-0 text-sm font-bold',moneda(p.precio))); b.addEventListener('click',()=>{elegir(p, compra);if(compra){const previo=lista.find(x=>x.producto_id===Number(p.id));if(previo)precio.value=previo.precio_unitario.toFixed(2);cantidad.focus();cantidad.select();}}); resultados.append(b);
+        });
+        if (!visibles.length) resultados.append(nodo('p','p-4 text-center text-sm text-slate-500','No se encontraron productos.'));
+        if (visibles.length > 100) resultados.append(nodo('p','p-2 text-xs text-slate-500','Escribe más caracteres para reducir los resultados.'));
+        panel.classList.remove('hidden'); buscar.setAttribute('aria-expanded','true');
+    };
+    const render = () => {
+        if(error.querySelector('button')) mostrarError('');
+        const cuerpo = $('cuerpo_productos'), campos = $('campos_productos'); cuerpo.replaceChildren(); campos.replaceChildren();
+        $('mensaje_productos_vacios').classList.toggle('hidden',lista.length > 0);
+        lista.forEach((x,i) => {
+            const p = producto(x.producto_id); if (!p) return;
+            const tarjeta = nodo('div','rounded-xl border border-slate-200 p-3 dark:border-slate-700');
+            const cabecera = nodo('div','flex items-center gap-3'); const info = nodo('div','min-w-0 flex-1');
+            info.append(nodo('p','break-words text-sm font-semibold',p.nombre),nodo('p','text-xs text-slate-500',moneda(x.precio_unitario)+' por unidad'));
+            if (validar) {
+                const restante = Math.max(0,p.existencias-x.cantidad);
+                info.append(nodo('p','mt-1 text-xs text-slate-600 dark:text-slate-300',`Stock actual: ${p.existencias} · Solicitadas: ${x.cantidad}`),nodo('p',restante === 0 ? 'text-xs font-semibold text-amber-600 dark:text-amber-300' : 'text-xs font-semibold text-emerald-700 dark:text-emerald-300',`Stock restante: ${restante}`));
+            }
+            cabecera.append(foto(p),info); tarjeta.append(cabecera);
+            const fila = nodo('div','mt-3 flex flex-wrap items-center gap-2');
+            const boton = (id, label, fn, disabled=false) => { const b = nodo('button','flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-700 disabled:opacity-40'); b.type='button'; b.setAttribute('aria-label',label); b.title=label; b.disabled=disabled; b.append(icono(id)); b.addEventListener('click',fn); return b; };
+            const editarCantidad = nodo('input','w-24 rounded-lg border-slate-300 text-center text-sm font-bold');
+            editarCantidad.type='number'; editarCantidad.min='1'; editarCantidad.step='1'; editarCantidad.value=x.cantidad;
+            editarCantidad.setAttribute('aria-label','Cantidad de '+p.nombre);
+            if(validar) editarCantidad.max=p.existencias;
+            editarCantidad.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();editarCantidad.blur();}});
+            editarCantidad.addEventListener('change',()=>{const n=Number(editarCantidad.value);if(!Number.isSafeInteger(n)||n<1){editarCantidad.value=x.cantidad;mostrarError('Introduce una cantidad entera mayor que cero.');return;}if(validar&&n>p.existencias){editarCantidad.value=x.cantidad;ofrecer(`Solicitaste ${n} piezas de ${p.nombre}. Solo hay ${p.existencias}.`,p.existencias,()=>{if(lista.includes(x)){x.cantidad=p.existencias;mostrarError('');render();}});return;}mostrarError('');x.cantidad=n;render();});
+            fila.append(boton('icono_menos','Disminuir cantidad',()=>{x.cantidad--;render();},x.cantidad<=1),editarCantidad,boton('icono_mas','Aumentar cantidad',()=>{if(!validar || x.cantidad<p.existencias){x.cantidad++;render();}},validar && x.cantidad>=p.existencias),nodo('span','ml-auto font-bold',moneda(x.cantidad*x.precio_unitario)),boton('icono_eliminar','Eliminar producto',()=>{lista.splice(i,1);render();}));
+            tarjeta.append(fila); cuerpo.append(tarjeta);
+            Object.entries(x).forEach(([k,v])=>{const input=document.createElement('input');input.type='hidden';input.name=`${root.dataset.campo}[${i}][${k}]`;input.value=k==='precio_unitario'?Number(v).toFixed(2):v;campos.append(input);});
+        });
+        if(elegido && validar) cantidad.max=disponible(elegido);
+        if(!panel.classList.contains('hidden')) filtrar();
+        const subtotal=lista.reduce((s,x)=>s+x.cantidad*Math.round(x.precio_unitario*100),0)/100;
+        document.dispatchEvent(new CustomEvent('productos-actualizados',{detail:{productos:lista,subtotal}}));
+    };
+    const agregar = () => {
+        mostrarError(''); const p=elegido, n=Number(cantidad.value), v=Number(precio.value);
+        if(!p) return mostrarError('Selecciona un producto.');
+        if(!Number.isSafeInteger(n)||n<1) return mostrarError('Introduce una cantidad entera mayor que cero.');
+        if(precio.value.trim()===''||!Number.isFinite(v)||v<0) return mostrarError('Introduce un precio válido.');
+        if(validar && n>disponible(p)) return ofrecer(`Solicitaste ${n} piezas de ${p.nombre}. Solo quedan ${disponible(p)} disponibles para agregar.`,disponible(p),()=>{if(elegido===p){cantidad.value=String(disponible(p));agregar();}});
+        const existente=lista.find(x=>x.producto_id===Number(p.id)); const unitario=Number(v.toFixed(2));
+        if(existente && existente.precio_unitario!==unitario) return mostrarError('Este producto ya tiene otro precio. Elimínalo y agrégalo nuevamente si deseas cambiarlo.');
+        if(existente) existente.cantidad+=n; else lista.push({producto_id:Number(p.id),cantidad:n,precio_unitario:unitario});
+        limpiar(); buscar.value=''; cerrar(); render(); window.PapeleriaSonidos?.play('success'); estado.textContent = 'Agregado: ' + p.nombre + ' · ' + n + ' piezas'; escaner.focus();
+    };
+    const escaner = $('escanear_producto');
+    const estado = $('estado_escaner');
+    escaner.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        e.preventDefault();
+        const codigo = escaner.value.trim();
+        escaner.value = '';
+        estado.textContent = '';
+        mostrarError('');
+        if (!codigo) return;
+        const coincidencias = catalogo.filter(p => String(p.codigo ?? '').trim().toLowerCase() === codigo.toLowerCase());
+        if (coincidencias.length !== 1) return mostrarError('Código no disponible o ambiguo: ' + codigo);
+        const p = coincidencias[0];
+        if (validar && disponible(p) <= 0) return mostrarError('Sin existencias disponibles: ' + p.nombre);
+        const existente = lista.find(x => x.producto_id === Number(p.id));
+        elegir(p, compra);
+        if (existente) precio.value = existente.precio_unitario.toFixed(2);
+        if (compra) {
+            window.PapeleriaSonidos?.play('success');
+            estado.textContent = 'Seleccionado: ' + p.nombre + '. Indica la cantidad y el precio.';
+            cantidad.focus(); cantidad.select();
             return;
         }
-
-        const catalogo = JSON.parse(contenedor.dataset.productos || '[]');
-        const productosAnteriores = JSON.parse(
-            contenedor.dataset.productosAnteriores || '[]'
-        );
-
-        const nombreCampo = contenedor.dataset.nombreCampo;
-        const tipoPrecio = contenedor.dataset.tipoPrecio;
-        const validarExistencias =
-            contenedor.dataset.validarExistencias === '1';
-
-        const selector = document.getElementById('producto_seleccionado');
-        const campoCantidad = document.getElementById('cantidad_producto');
-        const campoPrecio = document.getElementById('precio_producto');
-        const botonAgregar = document.getElementById('boton_agregar_producto');
-        const cuerpo = document.getElementById('cuerpo_productos');
-        const camposOcultos = document.getElementById('campos_productos');
-        const mensajeVacio = document.getElementById('mensaje_productos_vacios');
-        const mensajeError = document.getElementById('error_selector_productos');
-        const textoExistencias = document.getElementById(
-            'texto_existencias_producto'
-        );
-
-        let seleccionados = [];
-
-        const escaparHtml = (valor) => {
-            const elemento = document.createElement('div');
-            elemento.textContent = String(valor);
-
-            return elemento.innerHTML;
-        };
-
-        const formatoMoneda = (valor) => {
-            return new Intl.NumberFormat('es-MX', {
-                style: 'currency',
-                currency: 'MXN',
-            }).format(valor);
-        };
-
-        const mostrarError = (mensaje) => {
-            mensajeError.textContent = mensaje;
-            mensajeError.classList.remove('hidden');
-        };
-
-        const limpiarError = () => {
-            mensajeError.textContent = '';
-            mensajeError.classList.add('hidden');
-        };
-
-        const obtenerProducto = (productoId) => {
-            return catalogo.find(
-                (producto) => Number(producto.id) === Number(productoId)
-            );
-        };
-
-        const obtenerPrecioProducto = (producto) => {
-            if (tipoPrecio === 'venta') {
-                return Number(producto.precio_venta);
-            }
-
-            return Number(producto.precio_compra);
-        };
-
-        const actualizarTotalesGenerales = () => {
-            const subtotal = seleccionados.reduce(
-                (acumulado, producto) => {
-                    return acumulado
-                        + Number(producto.cantidad)
-                        * Number(producto.precio_unitario);
-                },
-                0
-            );
-
-            document.dispatchEvent(new CustomEvent('productos-actualizados', {
-                detail: {
-                    productos: seleccionados,
-                    subtotal: Number(subtotal.toFixed(2)),
-                },
-            }));
-        };
-
-        const renderizar = () => {
-            cuerpo.innerHTML = '';
-            camposOcultos.innerHTML = '';
-
-            mensajeVacio.classList.toggle(
-                'hidden',
-                seleccionados.length > 0
-            );
-
-            seleccionados.forEach((seleccionado, indice) => {
-                const producto = obtenerProducto(seleccionado.producto_id);
-
-                if (!producto) {
-                    return;
-                }
-
-                const subtotal = Number(seleccionado.cantidad)
-                    * Number(seleccionado.precio_unitario);
-
-                const fila = document.createElement('tr');
-
-                fila.innerHTML = `
-                    <td class="px-5 py-4">
-                        <p class="font-medium text-gray-900">
-                            ${escaparHtml(producto.nombre)}
-                        </p>
-
-                        <p class="text-sm text-gray-500">
-                            ${escaparHtml(producto.codigo)}
-                        </p>
-                    </td>
-
-                    <td class="whitespace-nowrap px-5 py-4 text-right text-gray-700">
-                        ${seleccionado.cantidad}
-                    </td>
-
-                    <td class="whitespace-nowrap px-5 py-4 text-right text-gray-700">
-                        ${formatoMoneda(seleccionado.precio_unitario)}
-                    </td>
-
-                    <td class="whitespace-nowrap px-5 py-4 text-right font-semibold text-gray-900">
-                        ${formatoMoneda(subtotal)}
-                    </td>
-
-                    <td class="whitespace-nowrap px-5 py-4 text-right">
-                        <button
-                            type="button"
-                            data-eliminar-indice="${indice}"
-                            class="text-sm font-semibold text-red-600 hover:text-red-800"
-                        >
-                            Eliminar
-                        </button>
-                    </td>
-                `;
-
-                cuerpo.appendChild(fila);
-
-                const campos = document.createElement('div');
-
-                campos.innerHTML = `
-                    <input
-                        type="hidden"
-                        name="${nombreCampo}[${indice}][producto_id]"
-                        value="${seleccionado.producto_id}"
-                    >
-
-                    <input
-                        type="hidden"
-                        name="${nombreCampo}[${indice}][cantidad]"
-                        value="${seleccionado.cantidad}"
-                    >
-
-                    <input
-                        type="hidden"
-                        name="${nombreCampo}[${indice}][precio_unitario]"
-                        value="${Number(seleccionado.precio_unitario).toFixed(2)}"
-                    >
-                `;
-
-                camposOcultos.appendChild(campos);
-            });
-
-            cuerpo.querySelectorAll('[data-eliminar-indice]')
-                .forEach((boton) => {
-                    boton.addEventListener('click', () => {
-                        const indice = Number(
-                            boton.dataset.eliminarIndice
-                        );
-
-                        seleccionados.splice(indice, 1);
-                        renderizar();
-                    });
-                });
-
-            actualizarTotalesGenerales();
-        };
-
-        selector.addEventListener('change', () => {
-            const producto = obtenerProducto(selector.value);
-
-            if (!producto) {
-                campoPrecio.value = '';
-                textoExistencias.textContent = '';
-                textoExistencias.classList.add('hidden');
-
-                return;
-            }
-
-            campoPrecio.value = obtenerPrecioProducto(producto).toFixed(2);
-
-            if (validarExistencias) {
-                textoExistencias.textContent =
-                    `Existencias disponibles: ${producto.existencias}`;
-
-                textoExistencias.classList.remove('hidden');
-            }
-        });
-
-        botonAgregar.addEventListener('click', () => {
-            limpiarError();
-
-            const productoId = Number(selector.value);
-            const cantidad = Number(campoCantidad.value);
-            const precioUnitario = Number(campoPrecio.value);
-            const producto = obtenerProducto(productoId);
-
-            if (!productoId || !producto) {
-                mostrarError('Selecciona un producto.');
-                return;
-            }
-
-            if (!Number.isInteger(cantidad) || cantidad <= 0) {
-                mostrarError(
-                    'La cantidad debe ser un número entero mayor que cero.'
-                );
-                return;
-            }
-
-            if (
-                validarExistencias
-                && cantidad > Number(producto.existencias)
-            ) {
-                mostrarError(
-                    `Solo hay ${producto.existencias} unidades disponibles.`
-                );
-                return;
-            }
-
-            if (!Number.isFinite(precioUnitario) || precioUnitario < 0) {
-                mostrarError(
-                    'El precio unitario debe ser un número válido.'
-                );
-                return;
-            }
-
-            const repetido = seleccionados.some(
-                (productoSeleccionado) =>
-                    Number(productoSeleccionado.producto_id) === productoId
-            );
-
-            if (repetido) {
-                mostrarError(
-                    'Este producto ya fue agregado.'
-                );
-                return;
-            }
-
-            seleccionados.push({
-                producto_id: productoId,
-                cantidad,
-                precio_unitario: Number(precioUnitario.toFixed(2)),
-            });
-
-            selector.value = '';
-            campoCantidad.value = '1';
-            campoPrecio.value = '';
-            textoExistencias.textContent = '';
-            textoExistencias.classList.add('hidden');
-
-            renderizar();
-        });
-
-        productosAnteriores.forEach((productoAnterior) => {
-            if (obtenerProducto(productoAnterior.producto_id)) {
-                seleccionados.push({
-                    producto_id: Number(productoAnterior.producto_id),
-                    cantidad: Number(productoAnterior.cantidad),
-                    precio_unitario: Number(productoAnterior.precio_unitario),
-                });
-            }
-        });
-
-        renderizar();
+        agregar();
+        if (!error.textContent) estado.textContent = 'Agregado: ' + p.nombre;
+        cerrar();
+        escaner.focus();
     });
+    buscar.addEventListener('focus',()=>{if(!elegido)filtrar();});
+    buscar.addEventListener('input',()=>{limpiar();mostrarError('');filtrar();});
+    buscar.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){cerrar();return;}
+        if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+        e.preventDefault();
+        if(e.key==='Enter' && elegido){if(compra){cantidad.focus();cantidad.select();}else{agregar();}return;}
+        if(panel.classList.contains('hidden'))filtrar();
+        const botones=Array.from(resultados.querySelectorAll('button:not(:disabled)'));
+        if(e.key==='Enter'){
+            const exacto=catalogo.find(p=>normal(p.codigo)===normal(buscar.value)&&normal(buscar.value)!=='');
+            if(exacto){if(validar&&disponible(exacto)<=0){mostrarError('No quedan existencias disponibles.');return;}elegir(exacto, compra); const previo=lista.find(x=>x.producto_id===Number(exacto.id)); if(previo) precio.value=previo.precio_unitario.toFixed(2); if(compra){cantidad.focus();cantidad.select();}else{agregar();}}
+            else if(cursor>=0)botones[cursor]?.click();else if(botones.length===1)botones[0].click();
+            return;
+        }
+        if(!botones.length)return;
+        cursor=Math.max(0,Math.min(botones.length-1,cursor+(e.key==='ArrowDown'?1:-1)));
+        botones.forEach((b,i)=>{b.classList.toggle('ring-2',i===cursor);b.classList.toggle('ring-blue-500',i===cursor);});botones[cursor].scrollIntoView({block:'nearest'});
+    });
+    document.addEventListener('click',e=>{if(!root.contains(e.target))cerrar();});
+    cantidad.addEventListener('keydown', e => { if(e.key==='Enter' && !e.isComposing){e.preventDefault(); if(elegido){precio.focus();precio.select();}} });
+    precio.addEventListener('keydown', e => { if(e.key==='Enter' && !e.isComposing){e.preventDefault();agregar();} });
+    $('boton_agregar_producto').addEventListener('click',agregar);
+    anteriores.forEach(x=>{const p=producto(x.producto_id),n=Number(x.cantidad),v=Number(x.precio_unitario);if(p&&Number.isSafeInteger(n)&&n>0&&Number.isFinite(v)&&v>=0&&!lista.some(y=>y.producto_id===Number(p.id)))lista.push({producto_id:Number(p.id),cantidad:n,precio_unitario:Number(v.toFixed(2))});});
+    root.closest('form')?.addEventListener('submit', e=>{if(compra && elegido){e.preventDefault();mostrarError('Agrega el producto seleccionado antes de registrar la compra.');cantidad.focus();}},true);
+    render();
+    queueMicrotask(render);
+    window.addEventListener('load',()=>{document.dispatchEvent(new CustomEvent('productos-actualizados',{detail:{productos:lista,subtotal:lista.reduce((s,x)=>s+x.cantidad*Math.round(x.precio_unitario*100),0)/100}}));},{once:true});
+});
 </script>

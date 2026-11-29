@@ -1,3 +1,4 @@
+
 FROM composer:2 AS dependencias
 
 WORKDIR /app
@@ -80,12 +81,16 @@ RUN mkdir -p \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
+        public/imagenes/productos \
     && chown -R www-data:www-data \
         storage \
         bootstrap/cache \
+        public/imagenes/productos \
     && chmod -R 775 \
         storage \
-        bootstrap/cache
+        bootstrap/cache \
+    && chmod -R u+rwX,go+rX,go-w \
+        public/imagenes/productos
 
 USER www-data
 

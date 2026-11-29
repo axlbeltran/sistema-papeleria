@@ -10,7 +10,8 @@ use App\Models\Categoria;
 use App\Models\Producto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProductoController extends Controller
@@ -33,7 +34,36 @@ class ProductoController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('productos.index', compact('productos', 'busqueda'));
+        $totalProductos = Producto::query()->count();
+
+        $productosActivos = Producto::query()
+            ->where('activo', true)
+            ->count();
+
+        $productosStockBajo = Producto::query()
+            ->whereColumn('existencias', '<=', 'stock_minimo')
+            ->where('existencias', '>', 0)
+            ->count();
+
+        $productosAgotados = Producto::query()
+            ->where('existencias', 0)
+            ->count();
+
+        $valorInventario = (float) Producto::query()
+            ->selectRaw(
+                'COALESCE(SUM(precio_compra * existencias), 0) AS valor'
+            )
+            ->value('valor');
+
+        return view('productos.index', compact(
+            'productos',
+            'busqueda',
+            'totalProductos',
+            'productosActivos',
+            'productosStockBajo',
+            'productosAgotados',
+            'valorInventario',
+        ));
     }
 
     public function create(): View
@@ -51,12 +81,21 @@ class ProductoController extends Controller
         $datos = $request->validated();
 
         if ($request->hasFile('imagen')) {
-            $datos['imagen'] = $request
-                ->file('imagen')
-                ->store('productos', 'public');
+            $imagen = $request->file('imagen');
+
+            $nombreArchivo = Str::uuid()->toString()
+                . '.'
+                . $imagen->getClientOriginalExtension();
+
+            $imagen->move(
+                public_path('imagenes/productos'),
+                $nombreArchivo
+            );
+
+            $datos['imagen'] = 'imagenes/productos/' . $nombreArchivo;
         }
 
-        Producto::create($datos);
+        Producto::query()->create($datos);
 
         return redirect()
             ->route('productos.index')
@@ -78,7 +117,10 @@ class ProductoController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        return view('productos.edit', compact('producto', 'categorias'));
+        return view('productos.edit', compact(
+            'producto',
+            'categorias',
+        ));
     }
 
     public function update(
@@ -90,14 +132,23 @@ class ProductoController extends Controller
         if ($request->hasFile('imagen')) {
             if (
                 $producto->imagen !== null
-                && Storage::disk('public')->exists($producto->imagen)
+                && File::exists(public_path($producto->imagen))
             ) {
-                Storage::disk('public')->delete($producto->imagen);
+                File::delete(public_path($producto->imagen));
             }
 
-            $datos['imagen'] = $request
-                ->file('imagen')
-                ->store('productos', 'public');
+            $imagen = $request->file('imagen');
+
+            $nombreArchivo = Str::uuid()->toString()
+                . '.'
+                . $imagen->getClientOriginalExtension();
+
+            $imagen->move(
+                public_path('imagenes/productos'),
+                $nombreArchivo
+            );
+
+            $datos['imagen'] = 'imagenes/productos/' . $nombreArchivo;
         }
 
         $producto->update($datos);
@@ -107,19 +158,41 @@ class ProductoController extends Controller
             ->with('exito', 'El producto fue actualizado correctamente.');
     }
 
-    public function destroy(Producto $producto): RedirectResponse
-    {
-        if (
-            $producto->imagen !== null
-            && Storage::disk('public')->exists($producto->imagen)
-        ) {
-            Storage::disk('public')->delete($producto->imagen);
-        }
+public function destroy(Producto $producto): RedirectResponse
+{
+    $tieneVentas = $producto->detallesVenta()->exists();
 
-        $producto->delete();
+    $tieneCompras = $producto->detallesCompra()->exists();
+
+    if ($tieneVentas || $tieneCompras) {
+        $producto->update([
+            'activo' => false,
+        ]);
 
         return redirect()
             ->route('productos.index')
-            ->with('exito', 'El producto fue eliminado correctamente.');
+            ->with(
+                'exito',
+                'El producto tiene movimientos registrados. Fue desactivado para conservar su historial.'
+            );
     }
+
+    $imagen = $producto->imagen;
+
+    $producto->delete();
+
+    if (
+        $imagen !== null
+        && File::exists(public_path($imagen))
+    ) {
+        File::delete(public_path($imagen));
+    }
+
+    return redirect()
+        ->route('productos.index')
+        ->with(
+            'exito',
+            'El producto fue eliminado correctamente.'
+        );
+}
 }

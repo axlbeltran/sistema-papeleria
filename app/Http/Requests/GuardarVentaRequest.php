@@ -39,7 +39,7 @@ class GuardarVentaRequest extends FormRequest
             'cliente_id' => $clienteId === null || $clienteId === ''
                 ? null
                 : (int) $clienteId,
-            'fecha_venta' => trim((string) $this->input('fecha_venta')),
+
             'impuesto' => $this->input('impuesto') === null
                 || $this->input('impuesto') === ''
                     ? 0
@@ -63,10 +63,6 @@ class GuardarVentaRequest extends FormRequest
                 'nullable',
                 'integer',
                 'exists:clientes,id',
-            ],
-            'fecha_venta' => [
-                'required',
-                'date',
             ],
             'impuesto' => [
                 'required',
@@ -125,8 +121,6 @@ class GuardarVentaRequest extends FormRequest
         return [
             'cliente_id.exists' => 'El cliente seleccionado no existe.',
 
-            'fecha_venta.required' => 'La fecha de venta es obligatoria.',
-            'fecha_venta.date' => 'La fecha de venta no tiene un formato válido.',
 
             'impuesto.required' => 'El impuesto es obligatorio.',
             'impuesto.numeric' => 'El impuesto debe ser un número.',
@@ -167,7 +161,6 @@ class GuardarVentaRequest extends FormRequest
     {
         return [
             'cliente_id' => 'cliente',
-            'fecha_venta' => 'fecha de venta',
             'impuesto' => 'impuesto',
             'pago_recibido' => 'pago recibido',
             'metodo_pago' => 'método de pago',

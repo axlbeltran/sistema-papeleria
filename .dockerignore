@@ -1,5 +1,7 @@
 .git
 .github
+/.env
+/.env.docker
 .env
 .env.*
 vendor

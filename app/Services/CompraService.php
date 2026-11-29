@@ -15,7 +15,6 @@ class CompraService
     /**
      * @param array{
      *     proveedor_id: int,
-     *     fecha_compra: string,
      *     impuesto?: float|int|string|null,
      *     notas?: string|null,
      *     productos: array<int, array{
@@ -40,7 +39,7 @@ class CompraService
                 'proveedor_id' => $datos['proveedor_id'],
                 'usuario_id' => $usuarioId,
                 'folio' => 'TEMP-' . Str::upper(Str::random(20)),
-                'fecha_compra' => $datos['fecha_compra'],
+                'fecha_compra' => now(),
                 'subtotal' => 0,
                 'impuesto' => 0,
                 'total' => 0,

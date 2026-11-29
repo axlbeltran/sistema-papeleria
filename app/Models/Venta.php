@@ -21,6 +21,7 @@ class Venta extends Model
 
     protected $fillable = [
         'cliente_id',
+        'caja_id',
         'usuario_id',
         'folio',
         'fecha_venta',
