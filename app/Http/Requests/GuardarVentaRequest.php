@@ -62,7 +62,7 @@ class GuardarVentaRequest extends FormRequest
             'cliente_id' => [
                 'nullable',
                 'integer',
-                'exists:clientes,id',
+                Rule::exists('clientes', 'id')->where('activo', true),
             ],
             'impuesto' => [
                 'required',
@@ -99,7 +99,7 @@ class GuardarVentaRequest extends FormRequest
                 'required',
                 'integer',
                 'distinct',
-                'exists:productos,id',
+                Rule::exists('productos', 'id')->where('activo', true),
             ],
             'productos.*.cantidad' => [
                 'required',
@@ -119,7 +119,7 @@ class GuardarVentaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'cliente_id.exists' => 'El cliente seleccionado no existe.',
+            'cliente_id.exists' => 'El cliente seleccionado no existe o está inactivo.',
 
 
             'impuesto.required' => 'El impuesto es obligatorio.',

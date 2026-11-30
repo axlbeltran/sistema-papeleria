@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GuardarCompraRequest extends FormRequest
 {
@@ -49,7 +50,7 @@ class GuardarCompraRequest extends FormRequest
             'proveedor_id' => [
                 'required',
                 'integer',
-                'exists:proveedores,id',
+                Rule::exists('proveedores', 'id')->where('activo', true),
             ],
 
             'impuesto' => [
@@ -72,7 +73,7 @@ class GuardarCompraRequest extends FormRequest
                 'required',
                 'integer',
                 'distinct',
-                'exists:productos,id',
+                Rule::exists('productos', 'id')->where('activo', true),
             ],
             'productos.*.cantidad' => [
                 'required',
@@ -93,7 +94,7 @@ class GuardarCompraRequest extends FormRequest
     {
         return [
             'proveedor_id.required' => 'Selecciona un proveedor.',
-            'proveedor_id.exists' => 'El proveedor seleccionado no existe.',
+            'proveedor_id.exists' => 'El proveedor seleccionado no existe o está inactivo.',
 
 
             'impuesto.required' => 'El impuesto es obligatorio.',

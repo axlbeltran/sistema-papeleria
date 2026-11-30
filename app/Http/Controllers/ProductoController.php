@@ -21,6 +21,7 @@ class ProductoController extends Controller
         $busqueda = trim((string) $request->query('busqueda', ''));
 
         $productos = Producto::query()
+            ->withExists(['detallesCompra', 'detallesVenta'])
             ->with('categoria')
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
                 $consulta->where(function ($subconsulta) use ($busqueda): void {

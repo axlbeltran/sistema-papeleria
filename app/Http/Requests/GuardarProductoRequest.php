@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GuardarProductoRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class GuardarProductoRequest extends FormRequest
             'categoria_id' => [
                 'required',
                 'integer',
-                'exists:categorias,id',
+                Rule::exists('categorias', 'id')->where('activo', true),
             ],
             'codigo' => [
                 'required',
@@ -91,7 +92,7 @@ class GuardarProductoRequest extends FormRequest
     {
         return [
             'categoria_id.required' => 'Selecciona una categoría.',
-            'categoria_id.exists' => 'La categoría seleccionada no existe.',
+            'categoria_id.exists' => 'La categoría seleccionada no existe o está inactiva.',
 
             'codigo.required' => 'El código del producto es obligatorio.',
             'codigo.min' => 'El código debe contener al menos 2 caracteres.',

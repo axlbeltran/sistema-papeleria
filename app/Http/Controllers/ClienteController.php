@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ActualizarClienteRequest;
 use App\Http\Requests\GuardarClienteRequest;
 use App\Models\Cliente;
-use App\Models\Venta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,6 +18,7 @@ class ClienteController extends Controller
         $busqueda = trim((string) $request->query('busqueda', ''));
 
         $clientes = Cliente::query()
+            ->withExists('ventas')
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
                 $consulta->where(function ($subconsulta) use ($busqueda): void {
                     $subconsulta
@@ -74,9 +74,7 @@ class ClienteController extends Controller
 
     public function destroy(Cliente $cliente): RedirectResponse
     {
-        $tieneVentas = Venta::query()
-            ->where('cliente_id', $cliente->id)
-            ->exists();
+        $tieneVentas = $cliente->ventas()->exists();
 
         if ($tieneVentas) {
             $cliente->update([

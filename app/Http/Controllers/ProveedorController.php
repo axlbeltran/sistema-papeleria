@@ -18,6 +18,7 @@ class ProveedorController extends Controller
         $busqueda = trim((string) $request->query('busqueda', ''));
 
         $proveedores = Proveedor::query()
+            ->withExists('compras')
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
                 $consulta->where(function ($subconsulta) use ($busqueda): void {
                     $subconsulta

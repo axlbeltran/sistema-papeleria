@@ -27,7 +27,10 @@ class ActualizarProductoRequest extends FormRequest
             'categoria_id' => [
                 'required',
                 'integer',
-                'exists:categorias,id',
+                Rule::exists('categorias', 'id')->where(function ($query): void {
+                    $query->where('activo', true)
+                        ->orWhere('id', $this->route('producto')->categoria_id);
+                }),
             ],
             'codigo' => [
                 'required',

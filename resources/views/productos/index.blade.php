@@ -437,11 +437,20 @@
                                                 Editar
                                             </a>
 
+                                            @php($protegido = $producto->detalles_compra_exists || $producto->detalles_venta_exists)
+
+                                            @if ($protegido && !$producto->activo)
+
+                                                <a href="{{ route('productos.edit', $producto) }}" class="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">Habilitar</a>
+
+                                            @else
+
                                             <form
                                                 action="{{ route('productos.destroy', $producto) }}"
                                                 method="POST"
                                                 class="inline"
-                                                onsubmit="return confirm('¿Seguro que deseas eliminar este producto?');"
+                                                onsubmit="return confirm(this.dataset.confirmacion);"
+                                                data-confirmacion="{{ $protegido ? '¿Inhabilitar este registro? Se conservará su historial y sus relaciones.' : '¿Eliminar definitivamente este registro?' }}"
                                             >
                                                 @csrf
                                                 @method('DELETE')
@@ -450,9 +459,11 @@
                                                     type="submit"
                                                     class="inline-flex h-9 items-center justify-center rounded-xl bg-red-50 px-3 text-xs font-black text-red-600 transition-all hover:-translate-y-0.5 hover:bg-red-100"
                                                 >
-                                                    Eliminar
+                                                    {{ $protegido ? 'Inhabilitar' : 'Eliminar' }}
                                                 </button>
                                             </form>
+
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

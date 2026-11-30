@@ -15,6 +15,7 @@ class CategoriaController extends Controller
     public function index(): View
     {
         $categorias = Categoria::query()
+            ->withExists('productos')
             ->latest()
             ->paginate(10);
 
@@ -58,6 +59,14 @@ class CategoriaController extends Controller
 
     public function destroy(Categoria $categoria): RedirectResponse
     {
+        if ($categoria->productos()->exists()) {
+            $categoria->update(['activo' => false]);
+
+            return redirect()
+                ->route('categorias.index')
+                ->with('exito', 'La categoría fue inhabilitada porque tiene productos asociados. Los productos se conservan.');
+        }
+
         $categoria->delete();
 
         return redirect()

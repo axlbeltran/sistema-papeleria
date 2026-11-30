@@ -240,11 +240,20 @@
                                                 Editar
                                             </a>
 
+                                            @php($protegido = $categoria->productos_exists)
+
+                                            @if ($protegido && !$categoria->activo)
+
+                                                <a href="{{ route('categorias.edit', $categoria) }}" class="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">Habilitar</a>
+
+                                            @else
+
                                             <form
                                                 action="{{ route('categorias.destroy', $categoria) }}"
                                                 method="POST"
                                                 class="inline"
-                                                onsubmit="return confirm('¿Seguro que deseas eliminar esta categoría?');"
+                                                onsubmit="return confirm(this.dataset.confirmacion);"
+                                                data-confirmacion="{{ $protegido ? '¿Inhabilitar este registro? Se conservará su historial y sus relaciones.' : '¿Eliminar definitivamente este registro?' }}"
                                             >
                                                 @csrf
                                                 @method('DELETE')
@@ -253,9 +262,11 @@
                                                     type="submit"
                                                     class="rounded-xl bg-red-50 px-3 py-2 text-xs font-black text-red-600 transition hover:-translate-y-0.5 hover:bg-red-100"
                                                 >
-                                                    Eliminar
+                                                    {{ $protegido ? 'Inhabilitar' : 'Eliminar' }}
                                                 </button>
                                             </form>
+
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
